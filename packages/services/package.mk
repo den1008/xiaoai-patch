@@ -1,2 +1,2 @@
 PACKAGE_NAME="Additional services"
-PACKAGE_DEPENDS="triggerhappy listener wireguard-tools sox espeak-ng avahi webrtc-aec3"
+PACKAGE_DEPENDS="triggerhappy listener sox espeak-ng avahi webrtc-apm"

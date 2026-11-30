@@ -11,7 +11,7 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && \
     echo $TZ > /etc/timezone && \
     apt update && apt install -y \
     unzip squashfs-tools \
-    build-essential wget rsync gawk bison bc xxd \
+    build-essential g++-10 wget rsync gawk bison bc xxd \
     python python3 python3-pip python3-dev python3-yaml \
     cmake autoconf autopoint autogen autoconf-archive \
     libtool libtool-bin \
@@ -19,7 +19,8 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && \
     git pkg-config gettext intltool qemu-user-static \
     libgcrypt20-dev gperf libglib2.0-dev docbook-xsl \
     xsltproc libncurses-dev flex texinfo tcl \
-    openjdk-11-jre openjdk-11-jdk && \
+    openjdk-11-jre openjdk-11-jdk \
+    libgmp-dev libmpfr-dev libmpc-dev && \
     apt-get clean && \
     pip3 install meson ninja
 

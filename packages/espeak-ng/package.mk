@@ -1,5 +1,5 @@
 PACKAGE_NAME="espeak-ng"
-PACKAGE_VERSION="1.51"
+PACKAGE_VERSION="1.52.0"
 PACKAGE_SRC="https://github.com/espeak-ng/espeak-ng/archive/refs/tags/${PACKAGE_VERSION}.tar.gz"
 PACKAGE_DEPENDS="base glibc"
 LANGUAGES_TO_INSTALL="es en ca"
@@ -9,21 +9,30 @@ preconfigure_package() {
 }
 
 configure_package() {
-	CFLAGS="-Os" ./configure --with-speechplayer=no --with-sonic=no
+	env -u LIBRARY_PATH -u LDFLAGS -u CFLAGS -u CPPFLAGS -u CXXFLAGS \
+		CC=gcc CXX=g++ CFLAGS="-Os" \
+		./configure --with-speechplayer=no --with-sonic=no
 }
 
 premake_package() {
 	# build voice data local
-	make -j${MAKE_JOBS} src/espeak-ng src/speak-ng
-	make
+	env -u LIBRARY_PATH -u LDFLAGS -u CFLAGS -u CPPFLAGS -u CXXFLAGS \
+		make -j${MAKE_JOBS} src/espeak-ng src/speak-ng
+	env -u LIBRARY_PATH -u LDFLAGS -u CFLAGS -u CPPFLAGS -u CXXFLAGS \
+		make
 }
 
 make_package() {
-	CC=${BUILD_CC} CFLAGS=${BUILD_CFLAGS} \
-	   ./configure --prefix=${INSTALL_PREFIX} --build=${MACHTYPE} --host=${BUILD_TARGET} \
-	   --with-speechplayer=no --with-sonic=no
+	make clean || true
+	CC="${BUILD_CC}" CXX="${BUILD_CXX}" \
+	CFLAGS="${BUILD_CFLAGS}" CXXFLAGS="${BUILD_CFLAGS}" \
+	LDFLAGS="${BUILD_LDFLAGS}" \
+	PKG_CONFIG_LIBDIR="${BUILD_PKG_CONFIG_LIBDIR}" \
+	PKG_CONFIG_SYSROOT_DIR="${BUILD_PKG_CONFIG_SYSROOT_DIR}" \
+		./configure --prefix=${INSTALL_PREFIX} --build=${MACHTYPE} --host=${BUILD_TARGET} \
+		--with-speechplayer=no --with-sonic=no
 
-	make -B src/espeak-ng src/speak-ng
+	make -j${MAKE_JOBS} src/espeak-ng src/speak-ng
 }
 
 preinstall_package() {

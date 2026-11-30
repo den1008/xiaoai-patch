@@ -1,5 +1,5 @@
 PACKAGE_NAME="protoc"
-PACKAGE_VERSION="3.11.4"
+PACKAGE_VERSION="3.16.3"
 PROTOC_ZIP="protoc-${PACKAGE_VERSION}-linux-x86_64.zip"
 PACKAGE_SRC="https://github.com/protocolbuffers/protobuf/releases/download/v${PACKAGE_VERSION}/${PROTOC_ZIP}"
 

@@ -9,35 +9,49 @@ preconfigure_package() {
 }
 
 configure_package() {
-	CC=${BUILD_CC} LDFLAGS="${BUILD_LDFLAGS}" ./configure \
-		 --build=${MACHTYPE} --host=${BUILD_TARGET} --target=${BUILD_TARGET} --prefix=${INSTALL_PREFIX} \
-		 --srcdir=src \
-		 --disable-zlib
+	TOOLCHAIN_DIR="${BUILD_DIR}/toolchain"
+	BUILD_CC="${TOOLCHAIN_DIR}/bin/${BUILD_TARGET}-gcc"
+
+	mkdir -p "${PACKAGE_SRC_DIR}/compat_inc"
+	printf "typedef void *__locale_t;\ntypedef __locale_t locale_t;\n" > "${PACKAGE_SRC_DIR}/compat_inc/xlocale.h"
+
+	CC="${BUILD_CC}" \
+	CFLAGS="${BUILD_CFLAGS} -I${PACKAGE_SRC_DIR}/compat_inc -ffunction-sections -fdata-sections" \
+	LDFLAGS="${BUILD_LDFLAGS} -Wl,--gc-sections" \
+	./configure \
+		--build="${MACHTYPE}" \
+		--host="${BUILD_TARGET}" \
+		--target="${BUILD_TARGET}" \
+		--prefix="${INSTALL_PREFIX}" \
+		--srcdir=src \
+		--disable-zlib
 }
 
 premake_package() {
 	echo_notice "Patching config"
 	sed -i 's!src/src!src!g' Makefile
-	ln -sv ../libtommath src/libtommath
-	ln -sv ../libtomcrypt src/libtomcrypt
-
-	FILE_XLOCALE=${TOOLCHAIN_DIR}/${BUILD_TARGET}/libc/usr/include/xlocale.h
-	mv ${FILE_XLOCALE} ${FILE_XLOCALE}.bak
-	printf "typedef void *__locale_t;\ntypedef __locale_t locale_t;\n" > ${FILE_XLOCALE}
+	ln -sfn ../libtommath src/libtommath
+	ln -sfn ../libtomcrypt src/libtomcrypt
 }
 
 make_package() {
-	CC=${BUILD_CC} LTM_CFLAGS="-Os" CFLAGS="-Os" make -j${MAKE_JOBS} \
-		 PROGRAMS="dropbear dbclient dropbearkey dropbearconvert scp" \
-		 MULTI=1
-	EXITCODE=$?
+	TOOLCHAIN_DIR="${BUILD_DIR}/toolchain"
+	BUILD_CC="${TOOLCHAIN_DIR}/bin/${BUILD_TARGET}-gcc"
+	local cflags="-Os ${BUILD_ARCH_FLAGS} -I${PACKAGE_SRC_DIR}/compat_inc -ffunction-sections -fdata-sections"
 
-	rm ${FILE_XLOCALE}
-	mv ${FILE_XLOCALE}.bak ${FILE_XLOCALE}
-
-	return ${EXITCODE}
+	CC="${BUILD_CC}" \
+	LTM_CFLAGS="${cflags}" \
+	CFLAGS="${cflags}" \
+	LDFLAGS="${BUILD_LDFLAGS} -Wl,--gc-sections" \
+	make -j"${MAKE_JOBS}" \
+		PROGRAMS="dropbear dbclient dropbearkey dropbearconvert scp" \
+		MULTI=1
 }
 
 install_package() {
-	cp -v ${PACKAGE_SRC_DIR}/dropbearmulti ${STAGING_DIR}/${INSTALL_PREFIX}/sbin/dropbear
+	TOOLCHAIN_DIR="${BUILD_DIR}/toolchain"
+	BUILD_STRIP="${TOOLCHAIN_DIR}/bin/${BUILD_TARGET}-strip"
+	mkdir -p "${STAGING_DIR}/${INSTALL_PREFIX}/sbin"
+	cp -v "${PACKAGE_SRC_DIR}/dropbearmulti" "${STAGING_DIR}/${INSTALL_PREFIX}/sbin/dropbear"
+	${BUILD_STRIP} "${STAGING_DIR}/${INSTALL_PREFIX}/sbin/dropbear"
 }

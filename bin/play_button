@@ -60,6 +60,17 @@ toggle_play_songs() {
   if command_exists dbus-send && command_exists shairport-sync; then
     dbus-send --system --type=method_call --dest=org.gnome.ShairportSync '/org/gnome/ShairportSync' org.gnome.ShairportSync.RemoteControl.PlayPause
   fi
+
+  if command_exists sendspin-cli && [ -S /var/run/sendspin-cli.sock ]; then
+    SP_STATE=$(sendspin-cli status-kv --control-socket /var/run/sendspin-cli.sock 2>/dev/null | grep '^state=' | cut -d= -f2)
+    if [ "$SP_STATE" = "playing" ]; then
+      sendspin-cli pause --control-socket /var/run/sendspin-cli.sock
+      exit
+    elif [ "$SP_STATE" = "paused" ]; then
+      sendspin-cli play --control-socket /var/run/sendspin-cli.sock
+      exit
+    fi
+  fi
 }
 
 say() { speak -v en "$1"; }
