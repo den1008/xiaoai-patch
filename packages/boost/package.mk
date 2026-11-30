@@ -4,8 +4,7 @@ PACKAGE_VERSION="1.84.0"
 PACKAGE_SRC="https://sourceforge.net/projects/boost/files/boost/${PACKAGE_VERSION}/boost_${PACKAGE_VERSION//./_}.tar.gz/download"
 
 configure_package() {
-	env -u LIBRARY_PATH -u LDFLAGS -u CFLAGS -u CPPFLAGS -u CXXFLAGS \
-		B2_CXX="g++" ./bootstrap.sh --with-toolset=gcc
+	B2_CXX="g++" ./bootstrap.sh --with-toolset=gcc
 	echo "using gcc : arm : ${BUILD_CXX} : <compileflags>\"--sysroot=${STAGING_DIR} -I${STAGING_DIR}/${INSTALL_PREFIX}/${BUILD_TARGET}/include ${BUILD_CFLAGS}\" <linkflags>\"--sysroot=${STAGING_DIR} ${BUILD_LDFLAGS}\" ;" > ./tools/build/src/user-config.jam
 }
 

@@ -9,17 +9,14 @@ preconfigure_package() {
 }
 
 configure_package() {
-	env -u LIBRARY_PATH -u LDFLAGS -u CFLAGS -u CPPFLAGS -u CXXFLAGS \
-		CC=gcc CXX=g++ CFLAGS="-Os" \
+	CC=gcc CXX=g++ CFLAGS="-Os" \
 		./configure --with-speechplayer=no --with-sonic=no
 }
 
 premake_package() {
 	# build voice data local
-	env -u LIBRARY_PATH -u LDFLAGS -u CFLAGS -u CPPFLAGS -u CXXFLAGS \
-		make -j${MAKE_JOBS} src/espeak-ng src/speak-ng
-	env -u LIBRARY_PATH -u LDFLAGS -u CFLAGS -u CPPFLAGS -u CXXFLAGS \
-		make
+	make -j${MAKE_JOBS} src/espeak-ng src/speak-ng
+	make
 }
 
 make_package() {

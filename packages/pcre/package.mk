@@ -4,9 +4,7 @@ PACKAGE_SRC="https://sourceforge.net/projects/pcre/files/pcre/${PACKAGE_VERSION}
 PACKAGE_DEPENDS="zlib bzip2"
 
 configure_package() {
-	# Явно указываем, где искать библиотеки: сначала staging, потом тулчейн
-	export LIBRARY_PATH="${STAGING_DIR}/usr/lib:${STAGING_DIR}/lib:${LIBRARY_PATH}"
-
+	LIBRARY_PATH="${STAGING_DIR}/usr/lib:${STAGING_DIR}/lib:${LIBRARY_PATH}" \
 	CC="${BUILD_CC}" \
 	CFLAGS="--sysroot=${STAGING_DIR} -I${STAGING_DIR}/${INSTALL_PREFIX}/${BUILD_TARGET}/include ${BUILD_CFLAGS}" \
 	LDFLAGS="-L${STAGING_DIR}/usr/lib -L${STAGING_DIR}/lib ${BUILD_LDFLAGS}" \
@@ -26,7 +24,7 @@ configure_package() {
 }
 
 make_package() {
-	export LIBRARY_PATH="${STAGING_DIR}/usr/lib:${STAGING_DIR}/lib:${LIBRARY_PATH}"
+	LIBRARY_PATH="${STAGING_DIR}/usr/lib:${STAGING_DIR}/lib:${LIBRARY_PATH}" \
 	make -j${MAKE_JOBS}
 }
 

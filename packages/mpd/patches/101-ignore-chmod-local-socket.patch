@@ -18,3 +18,11 @@
  	/* note: this O_NOFOLLOW affects only the last path component;
  	   symlinks in the middle are followed, and that alone can
  	   pose a risk, not mitigated here */
+@@ -59,6 +59,6 @@
+ 	/* portable fallback; don't follow a symlink in the last path
+ 	   component, which would apply the mode to an arbitrary
+ 	   file */
+-	if (fchmodat(AT_FDCWD, path, mode, AT_SYMLINK_NOFOLLOW) < 0)
++	if (fchmodat(AT_FDCWD, path, mode, AT_SYMLINK_NOFOLLOW) < 0 && errno != EOPNOTSUPP && errno != ENOSYS)
+ 		throw FmtErrno("chmod({:?}) failed"sv, path);
+ }

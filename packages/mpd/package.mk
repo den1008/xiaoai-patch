@@ -7,6 +7,9 @@ PACKAGE_USE_SEPARATE_BUILD_DIR="true"
 PACKAGE_USE_SEPARATE_BUILD_DIR="true"
 
 preconfigure_package() {
+	# GCC 9.4.0 в контейнере не поддерживает C++20 constinit
+	sed -i 's/\bconstinit\b/constexpr/g' "${PACKAGE_SRC_DIR}/src/tag/Names.cxx"
+
 	# MPD 0.23+ использует только header-only библиотеки Boost
 	sed -i "s|dependency('boost'.*)|declare_dependency(include_directories: include_directories('${STAGING_DIR}/usr/include'))|g" \
 		"${PACKAGE_SRC_DIR}/meson.build"
@@ -25,7 +28,7 @@ configure_package() {
 	mkdir -p "${PACKAGE_BUILD_DIR}/compat_inc"
 	ln -sf "${STAGING_DIR}/usr/include/locale.h" "${PACKAGE_BUILD_DIR}/compat_inc/xlocale.h"
 
-	printf "[binaries]\nc = '/usr/bin/gcc-10'\ncpp = '/usr/bin/g++-10'\nar = '/usr/bin/ar'\nstrip = '/usr/bin/strip'\n" > "${PACKAGE_BUILD_DIR}/native-file.ini"
+	printf "[binaries]\nc = '/usr/bin/gcc'\ncpp = '/usr/bin/g++'\nar = '/usr/bin/ar'\nstrip = '/usr/bin/strip'\n" > "${PACKAGE_BUILD_DIR}/native-file.ini"
 
 	local opt_flags="-ffunction-sections -fdata-sections"
 	local common_flags="--sysroot=${STAGING_DIR} -I${PACKAGE_BUILD_DIR}/compat_inc -isystem ${STAGING_DIR}/usr/include ${BUILD_ARCH_FLAGS} ${opt_flags}"
