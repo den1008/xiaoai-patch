@@ -3,7 +3,7 @@
 # This script will launch OpenWakeWord (hotword detector) on infinite loop.
 # Service can be stopped, same as pressing the MUTE button.
 
-MIC="mic_aec"
+MIC="noop"
 
 WORD=alexa
 WORD_MODEL=/usr/share/openwakeword/models/alexa_v0.1.onnx
@@ -22,8 +22,8 @@ STT_BITRATE=16
 STT_CHANNEL=1
 STT_MAX_TIME=25
 STT_REPEAT_MESSAGE=0
-RECORDING_RATE=16000
-RECORDING_CHANNEL=1
+RECORDING_RATE=48000
+RECORDING_CHANNEL=8
 VOLUME_THRESHOLD=10
 VOLUME_DURING_STT=10
 TTS_NO_MATCH=1
@@ -171,15 +171,12 @@ intent_run(){
 }
 
 which arecord &>/dev/null && {
-  RECORD_COMMAND="arecord -N -D$MIC -d $TIME -f S16_LE -c $RECORDING_CHANNEL -r $RECORDING_RATE -"
+  RECORD_COMMAND="arecord -D$MIC -r $RECORDING_RATE -c $RECORDING_CHANNEL -f S32_LE -t raw --period-size=1024 --buffer-size=4096"
 }
 which sox &>/dev/null && {
   log "using sox"
   RECORD_COMMAND="timeout ${TIME} rec -q -t alsa $MIC -b ${STT_BITRATE} -c ${RECORDING_CHANNEL} -r ${RECORDING_RATE} -e signed-integer -t wav - silence ${SOX_SILENCE_ARGS}"
 }
-
-# Set lower rate if cannot convert later
-which ffmpeg &>/dev/null || RECORDING_RATE=8000
 
 MODEL=$(uci -c /usr/share/mico get version.version.HARDWARE)
 
@@ -207,19 +204,19 @@ rm -f ${OWW_FIFO}
 mkfifo ${OWW_FIFO}
 
 start_oww_pipe() {
-  killall -9 openwakeword aec3_cmdline 2>/dev/null
+  killall -9 arecord openwakeword apm_cmdline 2>/dev/null
   (
-    arecord -D ${MIC} -c 2 -r 16000 -f S16_LE -t raw 2>/dev/null | \
-    /usr/bin/aec3_cmdline | \
-    sh -c "echo -900 > /proc/self/oom_score_adj; exec /usr/bin/openwakeword \
-      --melspectrogram-model ${OWW_FOLDER}/melspectrogram.onnx \
-      --embedding-model ${OWW_FOLDER}/embedding_model.onnx \
-      --model ${WORD_MODEL} \
-      --threshold ${OWW_THRESHOLD} --trigger-level 1 --refractory ${OWW_REFRACTORY} --step-frames ${OWW_STEP_FRAMES}" > ${OWW_FIFO}
+    arecord -D "$MIC" -r $RECORDING_RATE -c $RECORDING_CHANNEL -f S32_LE -t raw --period-size=1024 --buffer-size=4096 2>/dev/null | \
+      apm_cmdline | \
+      sh -c "echo -900 > /proc/self/oom_score_adj; exec /usr/bin/openwakeword \
+        --melspectrogram-model ${OWW_FOLDER}/melspectrogram.onnx \
+        --embedding-model ${OWW_FOLDER}/embedding_model.onnx \
+        --model ${WORD_MODEL} \
+        --threshold ${OWW_THRESHOLD} --trigger-level ${OWW_TRIGGER_LEVEL} --refractory ${OWW_REFRACTORY} --step-frames ${OWW_STEP_FRAMES}" >&3
   ) &
 }
 
-trap "killall -9 openwakeword aec3_cmdline 2>/dev/null; rm -f ${OWW_FIFO}; exit 0" INT TERM EXIT
+trap "killall -9 arecord openwakeword apm_cmdline 2>/dev/null; exec 3>&-; rm -f ${OWW_FIFO}; exit 0" INT TERM EXIT
 
 start_oww_pipe
 
@@ -241,7 +238,7 @@ fi
 [ -z "$DETECTED_LINE" ] && continue
 
 # Pause detector (SIGSTOP) to free CPU & ALSA during voice command recording
-killall -STOP openwakeword aec3_cmdline 2>/dev/null
+killall -9 arecord openwakeword apm_cmdline 2>/dev/null
 
 # Trigger wakeword activated event
 
@@ -269,8 +266,9 @@ sleep 0.15
 [ -f "${DATA_STT}" ] && rm -f ${DATA_STT}
 
 #log "curl -H X-Speech-Content: format=${STT_FORMAT}; channel=${STT_CHANNEL}; codec=${STT_CODEC}; sample_rate=${STT_RATE}; bit_rate=${STT_BITRATE}; language=${STT_LANGUAGE}"
-${RECORD_COMMAND} | tee ${WAV_INPUT} | \
-ffmpeg -hide_banner -loglevel error -i - -f ${STT_FORMAT} -ac ${STT_CHANNEL} -ar ${STT_RATE} -y - | tee ${WAV_STT} | \
+arecord -D "$MIC" -r $RECORDING_RATE -c $RECORDING_CHANNEL -f S32_LE -t raw -d ${TIME} --period-size=4096 --buffer-size=32768 2>/dev/null | \
+apm_cmdline | tee "${WAV_INPUT}" | \
+ffmpeg -hide_banner -loglevel error -f s16le -ar 16000 -ac 1 -i - -f "${STT_FORMAT}" -ac "${STT_CHANNEL}" -ar "${STT_RATE}" -y - 2>/tmp/ffmpeg.err | tee "${WAV_STT}" | \
 curl -H "X-Speech-Content: format=${STT_FORMAT}; channel=${STT_CHANNEL}; codec=${STT_CODEC}; sample_rate=${STT_RATE}; bit_rate=${STT_BITRATE}; language=${STT_LANGUAGE}" \
      -H "Authorization: Bearer ${HA_TOKEN}" \
      -H "Transfer-Encoding: chunked" \
@@ -357,7 +355,7 @@ done
 set_volume $SAVED_VOL
 
 # Resume detector (SIGCONT)
-killall -CONT aec3_cmdline openwakeword 2>/dev/null
+start_oww_pipe
 
 done
 # end while
