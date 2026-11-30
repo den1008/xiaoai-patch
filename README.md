@@ -138,12 +138,12 @@ You can now run the commands to prepare the new image.
 
 ```bash
 sudo make clean
-sudo make extract FILE=base-lx06-clean.squashfs
+sudo make extract FILE=image-mtd4
 sudo make patch MODEL=lx06
 sudo make build MODEL=lx06
 
 # or all at once :)
-sudo make clean all FILE=base-lx06-clean.squashfs MODEL=lx06
+sudo make clean all FILE=image-mtd4 MODEL=lx06
 ```
 
 > [!TIP]  
