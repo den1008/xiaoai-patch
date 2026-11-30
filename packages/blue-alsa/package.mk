@@ -83,3 +83,13 @@ make_package() {
 install_package() {
 	make DESTDIR="${STAGING_DIR}" install-strip
 }
+
+postinstall_package() {
+	mkdir -p "${STAGING_DIR}/etc/dbus-1/system.d" "${STAGING_DIR}/etc/alsa/conf.d"
+
+	rm -f "${STAGING_DIR}/etc/dbus-1/system.d/org.bluealsa.conf" \
+	      "${STAGING_DIR}/etc/alsa/conf.d/20-bluealsa.conf"
+
+	cp -v "${STAGING_DIR}/${INSTALL_PREFIX}/share/dbus-1/system.d/org.bluealsa.conf" "${STAGING_DIR}/etc/dbus-1/system.d/"
+	cp -v "${STAGING_DIR}/${INSTALL_PREFIX}/share/alsa/alsa.conf.d/20-bluealsa.conf" "${STAGING_DIR}/etc/alsa/conf.d/"
+}

@@ -45,10 +45,4 @@ fi
 
 shasum $FILE
 
-echo "[*] Copying BlueALSA 5.0.0 D-Bus and ALSA configs"
-mkdir -p "$ROOTFS/etc/dbus-1/system.d" "$ROOTFS/etc/alsa/conf.d"
-cp -vf build-packages/staging/armv7/usr/share/dbus-1/system.d/org.bluealsa.conf "$ROOTFS/etc/dbus-1/system.d/"
-cp -vf build-packages/staging/armv7/usr/share/alsa/alsa.conf.d/20-bluealsa.conf "$ROOTFS/etc/alsa/conf.d/"
-
-
 echo "[*] ${AMOUNT} patches applied"
